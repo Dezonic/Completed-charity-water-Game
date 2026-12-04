@@ -1,12 +1,43 @@
 
-// Water Quest Game
-// Main game settings
-const GAME_LENGTH = 30;
+// Water Quest - Project 6 Final Version
+// Includes difficulty modes, DOM updates, milestones, and sound effects.
+
+// Difficulty settings
+const DIFFICULTIES = {
+  easy: {
+    time: 40,
+    goal: 40,
+    spawnSpeed: 1100,
+    dirtyChance: 0.15,
+    penalty: 5
+  },
+  normal: {
+    time: 30,
+    goal: 50,
+    spawnSpeed: 900,
+    dirtyChance: 0.25,
+    penalty: 5
+  },
+  hard: {
+    time: 20,
+    goal: 70,
+    spawnSpeed: 650,
+    dirtyChance: 0.40,
+    penalty: 10
+  }
+};
+
 const POINTS_PER_CAN = 10;
-const DIRTY_WATER_PENALTY = 5;
-const WINNING_SCORE = 50;
-const SPAWN_SPEED = 900;
-const DIRTY_WATER_CHANCE = 0.25;
+
+// Milestone messages
+const MILESTONES = [
+  { score: 10, message: "First can collected! You're making progress!" },
+  { score: 20, message: "20 points! Keep the momentum going!" },
+  { score: 30, message: "Halfway there! You're doing great!" },
+  { score: 40, message: "40 points! Clean-water champion in the making!" },
+  { score: 50, message: "50 points! Amazing work!" },
+  { score: 60, message: "60 points! Almost unstoppable!" }
+];
 
 // Connect JavaScript to HTML elements
 const scoreElement = document.getElementById("score");
@@ -16,9 +47,15 @@ const feedbackElement = document.getElementById("feedback");
 
 const startButton = document.getElementById("start-button");
 const resetButton = document.getElementById("reset-button");
+const difficultySelect = document.getElementById("difficulty");
+const soundButton = document.getElementById("sound-button");
+
+const goalPill = document.getElementById("goal-pill");
+const gameInstruction = document.getElementById("game-instruction");
+const gameNote = document.getElementById("game-note");
 
 const gameSpots = Array.from(
-    document.querySelectorAll(".game-spot")
+  document.querySelectorAll(".game-spot")
 );
 
 const confettiLayer = document.getElementById("confetti-layer");
@@ -26,421 +63,526 @@ const confettiLayer = document.getElementById("confetti-layer");
 // Game variables
 let score = 0;
 let cansFound = 0;
-let timeLeft = GAME_LENGTH;
+let timeLeft = DIFFICULTIES.normal.time;
 
 let gameRunning = false;
 let timerInterval = null;
-let spawnInterval = null;
+let spawnTimeout = null;
 
 let activeSpot = null;
 let activeTargetType = null;
 
-let roundHasBeenWon = false;
-let nextMilestone = 20;
+let soundEnabled = true;
+let reachedMilestones = [];
+let audioContext = null;
 
+// Get the selected difficulty settings
+function currentSettings() {
+  return DIFFICULTIES[difficultySelect.value] ||
+    DIFFICULTIES.normal;
+}
 
-// Update score, timer, and cans found on screen
+// Update the score, timer, and cans found
 function updateDisplay() {
-    scoreElement.textContent = score;
+  scoreElement.textContent = score;
 
-    timerElement.innerHTML =
-        `${timeLeft}<span class="stat-unit">s</span>`;
+  timerElement.innerHTML =
+    `${timeLeft}<span class="stat-unit">s</span>`;
 
-    cansFoundElement.textContent = cansFound;
+  cansFoundElement.textContent = cansFound;
 }
 
-
-// Clear all targets from the game board
-function clearTargets() {
-
-    gameSpots.forEach((spot) => {
-
-        spot.classList.remove(
-            "can-target",
-            "dirty-target"
-        );
-
-        spot.innerHTML = "";
-        spot.disabled = !gameRunning;
-
-        spot.setAttribute(
-            "aria-label",
-            "Empty game space"
-        );
-
-    });
-
-    activeSpot = null;
-    activeTargetType = null;
+// Display messages to the player
+function showFeedback(message, type = "") {
+  feedbackElement.textContent = message;
+  feedbackElement.className = `feedback ${type}`;
 }
 
+// Generate sound effects using the Web Audio API
+function playSound(kind) {
+  if (!soundEnabled) return;
 
-// Select a random space for a new target
-function showRandomTarget() {
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
 
-    if (!gameRunning) return;
+    if (!AudioContextClass) return;
 
-    clearTargets();
+    if (!audioContext) {
+      audioContext = new AudioContextClass();
+    }
 
-    // Choose a random game space
-    const randomIndex = Math.floor(
-        Math.random() * gameSpots.length
+    if (audioContext.state === "suspended") {
+      audioContext.resume();
+    }
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    const sounds = {
+      collect: {
+        frequency: 660,
+        end: 990,
+        duration: 0.13
+      },
+
+      penalty: {
+        frequency: 220,
+        end: 150,
+        duration: 0.2
+      },
+
+      click: {
+        frequency: 420,
+        end: 520,
+        duration: 0.07
+      },
+
+      win: {
+        frequency: 523,
+        end: 1046,
+        duration: 0.35
+      }
+    };
+
+    const settings = sounds[kind] || sounds.click;
+
+    oscillator.type = "sine";
+
+    oscillator.frequency.setValueAtTime(
+      settings.frequency,
+      audioContext.currentTime
     );
 
-    const spot = gameSpots[randomIndex];
+    oscillator.frequency.linearRampToValueAtTime(
+      settings.end,
+      audioContext.currentTime + settings.duration
+    );
 
-    // Decide whether the target is clean or dirty water
-    const isDirtyWater =
-        Math.random() < DIRTY_WATER_CHANCE;
+    gain.gain.setValueAtTime(
+      0.0001,
+      audioContext.currentTime
+    );
 
-    activeSpot = spot;
+    gain.gain.exponentialRampToValueAtTime(
+      0.12,
+      audioContext.currentTime + 0.015
+    );
 
-    activeTargetType = isDirtyWater
-        ? "dirty"
-        : "can";
+    gain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      audioContext.currentTime + settings.duration
+    );
 
-    spot.disabled = false;
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
 
-    // Display dirty water
-    if (isDirtyWater) {
+    oscillator.start();
 
-        spot.classList.add("dirty-target");
+    oscillator.stop(
+      audioContext.currentTime + settings.duration + 0.02
+    );
 
-        spot.innerHTML =
-            '<span class="dirty-drop" aria-hidden="true">💧</span>';
-
-        spot.setAttribute(
-            "aria-label",
-            "Dirty water obstacle. Click to lose 5 points."
-        );
-
-    }
-
-    // Display a yellow water can
-    else {
-
-        spot.classList.add("can-target");
-
-        spot.innerHTML =
-            '<span class="jerry-can" aria-hidden="true"></span>';
-
-        spot.setAttribute(
-            "aria-label",
-            "Yellow water can. Click to earn 10 points."
-        );
-
-    }
-
+  } catch (error) {
+    // The game still works if audio is unavailable.
+  }
 }
 
+// Remove the current target from the game board
+function clearActiveTarget() {
+  if (activeSpot) {
+    activeSpot.classList.remove(
+      "can-target",
+      "dirty-target"
+    );
 
-// Display feedback messages
-function showFeedback(message, type = "") {
+    activeSpot.replaceChildren();
 
-    feedbackElement.textContent = message;
+    activeSpot.disabled = true;
 
-    feedbackElement.className =
-        `feedback ${type}`;
+    activeSpot.setAttribute(
+      "aria-label",
+      "Empty game space"
+    );
+  }
 
+  activeSpot = null;
+  activeTargetType = null;
 }
 
+// Clear every space on the game board
+function clearBoard() {
+  gameSpots.forEach((spot) => {
+    spot.classList.remove(
+      "can-target",
+      "dirty-target"
+    );
 
-// Check whether the player reaches a milestone
-function checkMilestone() {
+    spot.replaceChildren();
+    spot.disabled = true;
 
-    if (score >= nextMilestone) {
+    spot.setAttribute(
+      "aria-label",
+      "Empty game space"
+    );
+  });
 
-        showFeedback(
-            `Great job! You reached ${nextMilestone} points! Keep going!`,
-            "good"
-        );
-
-        nextMilestone += 10;
-
-    }
-
+  activeSpot = null;
+  activeTargetType = null;
 }
 
+// Create a random water can or dirty water obstacle
+function showRandomTarget() {
+  if (!gameRunning) return;
 
-// Handle clicks on the game board
+  clearActiveTarget();
+
+  const randomIndex = Math.floor(
+    Math.random() * gameSpots.length
+  );
+
+  const spot = gameSpots[randomIndex];
+
+  const isDirty =
+    Math.random() < currentSettings().dirtyChance;
+
+  activeSpot = spot;
+
+  activeTargetType = isDirty ? "dirty" : "can";
+
+  spot.disabled = false;
+
+  // Create the target dynamically
+  const target = document.createElement("span");
+
+  target.setAttribute("aria-hidden", "true");
+
+  if (isDirty) {
+    spot.classList.add("dirty-target");
+
+    target.className = "dirty-drop";
+    target.textContent = "💧";
+
+    spot.setAttribute(
+      "aria-label",
+      `Dirty water obstacle. Click to lose ${currentSettings().penalty} points.`
+    );
+
+  } else {
+    spot.classList.add("can-target");
+
+    target.className = "jerry-can";
+
+    spot.setAttribute(
+      "aria-label",
+      `Yellow water can. Click to earn ${POINTS_PER_CAN} points.`
+    );
+  }
+
+  spot.appendChild(target);
+}
+
+// Schedule the next target
+function scheduleNextTarget() {
+  window.clearTimeout(spawnTimeout);
+
+  if (!gameRunning) return;
+
+  spawnTimeout = window.setTimeout(() => {
+    showRandomTarget();
+    scheduleNextTarget();
+  }, currentSettings().spawnSpeed);
+}
+
+// Check whether the player has reached a milestone
+function checkMilestones() {
+  const milestone = MILESTONES.find((item) =>
+    score >= item.score &&
+    !reachedMilestones.includes(item.score)
+  );
+
+  if (milestone) {
+    reachedMilestones.push(milestone.score);
+
+    showFeedback(
+      milestone.message,
+      "good"
+    );
+  }
+}
+
+// Handle player clicks on the game board
 function handleSpotClick(event) {
+  const clickedSpot = event.currentTarget;
 
-    const clickedSpot = event.currentTarget;
+  if (
+    !gameRunning ||
+    clickedSpot !== activeSpot ||
+    !activeTargetType
+  ) {
+    return;
+  }
 
-    // Ignore empty spaces and clicks after the game ends
-    if (
-        !gameRunning ||
-        clickedSpot !== activeSpot ||
-        !activeTargetType
-    ) {
-        return;
-    }
+  if (activeTargetType === "can") {
 
-    // Reward the player for collecting a yellow can
-    if (activeTargetType === "can") {
+    score += POINTS_PER_CAN;
+    cansFound += 1;
 
-        score += POINTS_PER_CAN;
-        cansFound += 1;
+    playSound("collect");
 
-        showFeedback(
-            `Nice catch! +${POINTS_PER_CAN} points.`,
-            "good"
-        );
+    showFeedback(
+      `Nice catch! +${POINTS_PER_CAN} points.`,
+      "good"
+    );
 
-        checkMilestone();
+    checkMilestones();
 
-    }
+  } else {
 
-    // Penalize the player for clicking dirty water
-    else {
+    score = Math.max(
+      0,
+      score - currentSettings().penalty
+    );
 
-        score = Math.max(
-            0,
-            score - DIRTY_WATER_PENALTY
-        );
+    playSound("penalty");
 
-        showFeedback(
-            `Oops! Dirty water. -${DIRTY_WATER_PENALTY} points.`,
-            "bad"
-        );
+    showFeedback(
+      `Dirty water! -${currentSettings().penalty} points.`,
+      "bad"
+    );
+  }
 
-    }
+  updateDisplay();
 
-    updateDisplay();
+  // Remove the clicked target from the DOM
+  clearActiveTarget();
 
-    clearTargets();
+  // Check if the player has won
+  if (score >= currentSettings().goal) {
+    endGame(true);
 
-    // Check whether the player has won
-    if (score >= WINNING_SCORE) {
+  } else {
 
-        endGame(true);
+    window.clearTimeout(spawnTimeout);
 
-    }
-
+    spawnTimeout = window.setTimeout(() => {
+      showRandomTarget();
+      scheduleNextTarget();
+    }, 250);
+  }
 }
 
-
-// Create confetti when the player wins
+// Display confetti when the player wins
 function celebrateWin() {
+  const colors = [
+    "#ffc907",
+    "#2e9df7",
+    "#16324a",
+    "#73c7e8",
+    "#f28c28"
+  ];
 
-    const confettiColors = [
-        "#ffc907",
-        "#2e9df7",
-        "#16324a",
-        "#73c7e8",
-        "#f28c28"
-    ];
+  confettiLayer.replaceChildren();
 
-    confettiLayer.innerHTML = "";
+  for (let i = 0; i < 90; i += 1) {
+    const piece = document.createElement("span");
 
-    // Generate 90 pieces of confetti
-    for (let i = 0; i < 90; i++) {
+    piece.className = "confetti-piece";
 
-        const piece = document.createElement("span");
+    piece.style.left = `${Math.random() * 100}%`;
 
-        piece.className = "confetti-piece";
+    piece.style.backgroundColor =
+      colors[Math.floor(Math.random() * colors.length)];
 
-        piece.style.left =
-            `${Math.random() * 100}%`;
+    piece.style.animationDelay =
+      `${Math.random() * 0.6}s`;
 
-        piece.style.backgroundColor =
-            confettiColors[
-                Math.floor(
-                    Math.random() * confettiColors.length
-                )
-            ];
+    piece.style.setProperty(
+      "--drift",
+      `${Math.random() * 180 - 90}px`
+    );
 
-        piece.style.animationDelay =
-            `${Math.random() * 0.6}s`;
+    confettiLayer.appendChild(piece);
+  }
 
-        piece.style.setProperty(
-            "--drift",
-            `${Math.random() * 180 - 90}px`
-        );
-
-        confettiLayer.appendChild(piece);
-
-    }
-
-    // Remove confetti after the animation
-    window.setTimeout(() => {
-
-        confettiLayer.innerHTML = "";
-
-    }, 3500);
-
+  window.setTimeout(() => {
+    confettiLayer.replaceChildren();
+  }, 3500);
 }
-
 
 // End the game
 function endGame(didWin) {
+  gameRunning = false;
 
-    gameRunning = false;
+  window.clearInterval(timerInterval);
+  window.clearTimeout(spawnTimeout);
 
-    // Stop both timers
-    window.clearInterval(timerInterval);
-    window.clearInterval(spawnInterval);
+  timerInterval = null;
+  spawnTimeout = null;
 
-    timerInterval = null;
-    spawnInterval = null;
+  clearBoard();
 
-    clearTargets();
+  startButton.disabled = false;
+  startButton.textContent = "Play Again";
 
-    startButton.disabled = false;
-    startButton.textContent = "Play Again";
+  if (didWin) {
 
-    // Display a winning message
-    if (didWin) {
-
-        roundHasBeenWon = true;
-
-        showFeedback(
-            "You did it! You reached 50 points. Great work!",
-            "win"
-        );
-
-        celebrateWin();
-
-    }
-
-    // Display a game-over message
-    else {
-
-        showFeedback(
-            `Time's up! You finished with ${score} points. Press Play Again to try again.`,
-            ""
-        );
-
-    }
-
-}
-
-
-// Start the game
-function startGame() {
-
-    if (gameRunning) return;
-
-    // Start a fresh round if the previous game ended
-    if (
-        roundHasBeenWon ||
-        timeLeft === 0 ||
-        score > 0 ||
-        cansFound > 0
-    ) {
-
-        resetGame();
-
-    }
-
-    gameRunning = true;
-    roundHasBeenWon = false;
-
-    startButton.disabled = true;
-    startButton.textContent = "Game Running...";
-
-    gameSpots.forEach((spot) => {
-
-        spot.disabled = false;
-
-    });
+    playSound("win");
 
     showFeedback(
-        "Go! Collect the yellow cans and avoid dirty water!"
+      `You did it! You reached ${currentSettings().goal} points. Great work!`,
+      "win"
     );
 
-    // Show the first target
-    showRandomTarget();
+    celebrateWin();
 
-    // Countdown timer
-    timerInterval = window.setInterval(() => {
+  } else {
 
-        timeLeft--;
-
-        updateDisplay();
-
-        if (timeLeft <= 0) {
-
-            timeLeft = 0;
-
-            updateDisplay();
-
-            endGame(false);
-
-        }
-
-    }, 1000);
-
-
-    // Spawn a new target every 900 milliseconds
-    spawnInterval = window.setInterval(
-        showRandomTarget,
-        SPAWN_SPEED
+    showFeedback(
+      `Time's up! You finished with ${score} points. Try another round!`
     );
-
+  }
 }
 
+// Update game information when difficulty changes
+function updateDifficultyInfo() {
+  const settings = currentSettings();
 
-// Reset the game
-function resetGame() {
+  timeLeft = settings.time;
 
-    // Stop existing timers
-    window.clearInterval(timerInterval);
-    window.clearInterval(spawnInterval);
+  goalPill.textContent =
+    `GOAL: ${settings.goal} POINTS`;
 
-    timerInterval = null;
-    spawnInterval = null;
+  gameNote.textContent =
+    `Reach ${settings.goal} points in ${settings.time} seconds to win.`;
 
-    // Reset all game values
-    score = 0;
-    cansFound = 0;
-    timeLeft = GAME_LENGTH;
+  gameInstruction.textContent =
+    `Tap a yellow can (+${POINTS_PER_CAN}). Avoid dirty water (-${settings.penalty}).`;
 
-    gameRunning = false;
-    roundHasBeenWon = false;
+  updateDisplay();
+}
 
-    nextMilestone = 20;
+// Start a new game
+function startGame() {
+  if (gameRunning) return;
 
-    // Reset the display and game board
-    clearTargets();
+  resetGame(false);
+
+  gameRunning = true;
+
+  startButton.disabled = true;
+  startButton.textContent = "Game Running...";
+
+  gameSpots.forEach((spot) => {
+    spot.disabled = true;
+  });
+
+  showFeedback(
+    "Go! Collect the yellow cans and avoid dirty water!"
+  );
+
+  playSound("click");
+
+  showRandomTarget();
+
+  scheduleNextTarget();
+
+  // Countdown timer
+  timerInterval = window.setInterval(() => {
+
+    timeLeft -= 1;
 
     updateDisplay();
 
-    showFeedback(
-        "Press Start Game when you are ready!"
-    );
+    if (timeLeft <= 0) {
 
-    startButton.disabled = false;
-    startButton.textContent = "Start Game";
+      timeLeft = 0;
 
-    // Remove any remaining confetti
-    confettiLayer.innerHTML = "";
+      updateDisplay();
 
+      endGame(false);
+    }
+
+  }, 1000);
 }
 
+// Reset the game
+function resetGame(updateMessage = true) {
+  window.clearInterval(timerInterval);
+  window.clearTimeout(spawnTimeout);
 
-// Connect buttons to their functions
-startButton.addEventListener(
-    "click",
-    startGame
-);
+  timerInterval = null;
+  spawnTimeout = null;
 
-resetButton.addEventListener(
-    "click",
-    resetGame
-);
+  score = 0;
+  cansFound = 0;
 
+  timeLeft = currentSettings().time;
 
-// Allow the player to click each game space
-gameSpots.forEach((spot) => {
+  gameRunning = false;
 
-    spot.addEventListener(
-        "click",
-        handleSpotClick
+  reachedMilestones = [];
+
+  clearBoard();
+
+  confettiLayer.replaceChildren();
+
+  updateDifficultyInfo();
+
+  startButton.disabled = false;
+  startButton.textContent = "Start Game";
+
+  if (updateMessage) {
+    showFeedback(
+      "Choose a difficulty and press Start Game when you're ready!"
     );
+  }
+}
 
+// Button event listeners
+startButton.addEventListener("click", startGame);
+
+resetButton.addEventListener("click", () => {
+  playSound("click");
+  resetGame();
 });
 
+// Difficulty selection
+difficultySelect.addEventListener("change", () => {
 
-// Initialize the game when the page loads
+  if (gameRunning) {
+    endGame(false);
+  }
+
+  resetGame();
+
+  showFeedback(
+    `Difficulty changed to ${difficultySelect.options[difficultySelect.selectedIndex].text}. Ready when you are!`
+  );
+});
+
+// Sound toggle
+soundButton.addEventListener("click", () => {
+
+  soundEnabled = !soundEnabled;
+
+  soundButton.textContent =
+    soundEnabled ? "🔊 Sound on" : "🔇 Sound off";
+
+  soundButton.setAttribute(
+    "aria-pressed",
+    String(soundEnabled)
+  );
+
+  if (soundEnabled) {
+    playSound("click");
+  }
+});
+
+// Make all game spaces clickable
+gameSpots.forEach((spot) => {
+  spot.addEventListener("click", handleSpotClick);
+});
+
+// Initialize the game
 resetGame();

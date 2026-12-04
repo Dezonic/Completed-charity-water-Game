@@ -1,180 +1,291 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Play Water Quest, a student game inspired by charity: water's mission to bring clean water to people in need.">
 
-    <meta name="description" content="Play Water Quest, a game inspired by charity: water's mission to bring clean water to people in need.">
+  <title>Water Quest | A charity: water-inspired game</title>
 
-    <title>Water Quest | charity: water Game Prototype</title>
+  <!-- Google Font: Lato -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 
-    <!-- Connect CSS stylesheet -->
-    <link rel="stylesheet" href="styles.css">
-
-    <!-- Connect JavaScript file -->
-    <script src="script.js" defer></script>
+  <!-- Connect CSS and JavaScript files -->
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 
 <body>
 
-    <main class="page-shell">
+  <main class="page-shell" id="top">
 
-        <!-- Header -->
-        <header class="site-header">
-            <a class="brand" href="#top" aria-label="Water Quest home">
-                <span class="brand-mark" aria-hidden="true">💧</span>
-                <span>WATER <strong>QUEST</strong></span>
-            </a>
+    <!-- Header -->
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Water Quest home">
+        <span class="brand-mark" aria-hidden="true">💧</span>
+        <span>WATER <strong>QUEST</strong></span>
+      </a>
 
-            <span class="inspired-label">
-                A game inspired by charity: water
-            </span>
-        </header>
+      <span class="inspired-label">
+        A student game inspired by charity: water
+      </span>
+    </header>
 
-        <!-- Game Introduction -->
-        <section class="intro" id="top" aria-labelledby="game-title">
+    <!-- Introduction -->
+    <section class="intro" aria-labelledby="game-title">
+      <p class="eyebrow">PLAY FOR CLEAN WATER</p>
 
-            <p class="eyebrow">THE 30-SECOND CHALLENGE</p>
+      <h1 id="game-title">
+        Every drop <span>counts.</span>
+      </h1>
 
-            <h1 id="game-title">
-                Every drop <span>counts.</span>
-            </h1>
+      <p class="intro-copy">
+        Collect yellow jerry cans, avoid dirty water, and reach your goal
+        before time runs out.
+      </p>
+    </section>
 
-            <p class="intro-copy">
-                Collect the yellow jerry cans and watch out for dirty water.
-                How many points can you earn before time runs out?
-            </p>
+    <!-- Main Game -->
+    <section class="game-panel" aria-label="Water Quest game">
 
-        </section>
+      <!-- Game Statistics -->
+      <div class="stats" aria-label="Game statistics">
 
-        <!-- Main Game Area -->
-        <section class="game-panel" aria-label="Water Quest game">
+        <div class="stat-card">
+          <span class="stat-label">SCORE</span>
+          <strong class="stat-value" id="score">0</strong>
+        </div>
 
-            <!-- Score and Timer -->
-            <div class="stats" aria-label="Game statistics">
+        <div class="stat-card">
+          <span class="stat-label">TIME LEFT</span>
+          <strong class="stat-value" id="timer">
+            30<span class="stat-unit">s</span>
+          </strong>
+        </div>
 
-                <div class="stat-card">
-                    <span class="stat-label">SCORE</span>
-                    <strong class="stat-value" id="score">0</strong>
-                </div>
+        <div class="stat-card">
+          <span class="stat-label">CANS FOUND</span>
+          <strong class="stat-value" id="cans-found">0</strong>
+        </div>
 
-                <div class="stat-card">
-                    <span class="stat-label">TIME LEFT</span>
-                    <strong class="stat-value" id="timer">
-                        30<span class="stat-unit">s</span>
-                    </strong>
-                </div>
+      </div>
 
-                <div class="stat-card">
-                    <span class="stat-label">CANS FOUND</span>
-                    <strong class="stat-value" id="cans-found">0</strong>
-                </div>
+      <!-- Difficulty and Sound Settings -->
+      <div class="settings-row">
 
-            </div>
+        <label for="difficulty">Difficulty</label>
 
-            <!-- Game Instructions -->
-            <div class="game-heading-row">
+        <select id="difficulty" class="difficulty-select">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
 
-                <div>
-                    <h2>Find the clean water!</h2>
+        <button
+          class="sound-button"
+          id="sound-button"
+          type="button"
+          aria-pressed="true"
+        >
+          🔊 Sound on
+        </button>
 
-                    <p class="game-instruction">
-                        Tap a yellow can (+10). Avoid dirty water (-5).
-                    </p>
-                </div>
+      </div>
 
-                <span class="goal-pill">
-                    GOAL: 50 POINTS
-                </span>
+      <!-- Game Instructions -->
+      <div class="game-heading-row">
 
-            </div>
+        <div>
+          <h2>Find the clean water!</h2>
 
-            <!-- Interactive Game Board -->
-            <div class="game-board" id="game-board" aria-label="Nine game spaces">
+          <p class="game-instruction" id="game-instruction">
+            Tap a yellow can (+10). Avoid dirty water (-5).
+          </p>
+        </div>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="0"></button>
+        <span class="goal-pill" id="goal-pill">
+          GOAL: 50 POINTS
+        </span>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="1"></button>
+      </div>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="2"></button>
+      <!-- Interactive Game Board -->
+      <div class="game-board" id="game-board" aria-label="Nine game spaces">
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="3"></button>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="0"
+          disabled
+        ></button>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="4"></button>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="1"
+          disabled
+        ></button>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="5"></button>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="2"
+          disabled
+        ></button>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="6"></button>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="3"
+          disabled
+        ></button>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="7"></button>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="4"
+          disabled
+        ></button>
 
-                <button class="game-spot" type="button" aria-label="Empty game space" data-spot="8"></button>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="5"
+          disabled
+        ></button>
 
-            </div>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="6"
+          disabled
+        ></button>
 
-            <!-- Player Feedback -->
-            <p class="feedback" id="feedback" role="status" aria-live="polite">
-                Press Start Game when you are ready!
-            </p>
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="7"
+          disabled
+        ></button>
 
-            <!-- Game Controls -->
-            <div class="game-controls">
+        <button
+          class="game-spot"
+          type="button"
+          aria-label="Empty game space"
+          data-spot="8"
+          disabled
+        ></button>
 
-                <button class="primary-button" id="start-button" type="button">
-                    Start Game
-                </button>
+      </div>
 
-                <button class="secondary-button" id="reset-button" type="button">
-                    Reset
-                </button>
+      <!-- Player Feedback and Milestone Messages -->
+      <p
+        class="feedback"
+        id="feedback"
+        role="status"
+        aria-live="polite"
+      >
+        Choose a difficulty and press Start Game when you're ready!
+      </p>
 
-            </div>
+      <!-- Game Controls -->
+      <div class="game-controls">
 
-            <p class="game-note">
-                Reach 50 points before the 30-second timer ends to win.
-            </p>
+        <button
+          class="primary-button"
+          id="start-button"
+          type="button"
+        >
+          Start Game
+        </button>
 
-        </section>
+        <button
+          class="secondary-button"
+          id="reset-button"
+          type="button"
+        >
+          Reset
+        </button>
 
-        <!-- Charity: Water Mission -->
-        <section class="mission-card" aria-labelledby="mission-title">
+      </div>
 
-            <div class="mission-icon" aria-hidden="true">
-                🌍
-            </div>
+      <p class="game-note" id="game-note">
+        Reach 50 points in 30 seconds to win.
+      </p>
 
-            <div>
-                <h2 id="mission-title">Why water matters</h2>
+    </section>
 
-                <p>
-                    Water Quest is inspired by charity: water's mission
-                    to bring clean and safe drinking water to people in need.
-                    Every can you collect is a reminder that access to
-                    clean water can make a difference.
-                </p>
-            </div>
+    <!-- Charity: Water Mission Section -->
+    <section class="mission-card" aria-labelledby="mission-title">
 
-        </section>
+      <div class="mission-icon" aria-hidden="true">
+        🌍
+      </div>
 
-        <!-- Footer -->
-        <footer class="site-footer">
+      <div>
+        <h2 id="mission-title">Why water matters</h2>
 
-            <p>
-                Student game prototype · Made with HTML, CSS, and JavaScript
-            </p>
+        <p>
+          Water Quest is inspired by charity: water's mission to bring clean
+          and safe drinking water to people in need. Collecting cans is a
+          small reminder that access to clean water can change lives.
+        </p>
+      </div>
 
-            <p>
-                Inspired by charity: water. This is an educational project,
-                not an official charity: water game.
-            </p>
+    </section>
 
-        </footer>
+    <!-- Footer and Charity: Water Links -->
+    <footer class="site-footer">
 
-    </main>
+      <p>
+        <strong>Learn more and take action:</strong>
+      </p>
 
-    <!-- Confetti Animation Container -->
-    <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+      <p>
+        <a
+          href="https://www.charitywater.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Visit charity: water
+        </a>
+
+        <span aria-hidden="true">·</span>
+
+        <a
+          href="https://www.charitywater.org/donate"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Donate to support clean water
+        </a>
+      </p>
+
+      <p class="disclaimer">
+        Student game prototype inspired by charity: water.
+        This is not an official charity: water game.
+      </p>
+
+    </footer>
+
+  </main>
+
+  <!-- Confetti Animation Container -->
+  <div
+    class="confetti-layer"
+    id="confetti-layer"
+    aria-hidden="true"
+  ></div>
 
 </body>
 </html>
